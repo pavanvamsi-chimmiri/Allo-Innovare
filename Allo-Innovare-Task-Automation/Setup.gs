@@ -150,7 +150,6 @@ function initializeEmployeeSheet() {
   writeHeaderRow(sheet, LAYOUT.EMP_HEADER, EMP_HEADERS);
   rangeOf(sheet, LAYOUT.EMP_HEADER, EMP_COL.NEXT_DUE, 1, 1).setNote('Projected next due date if this cycle is completed on its due date. The date that is saved uses the actual completion time.');
   sheet.setFrozenRows(LAYOUT.EMP_HEADER);
-  sheet.setFrozenColumns(2);
   setWidths(sheet, [110, 230, 150, 140, 90, 170, 130, 150, 320, 180, 190, 180, 260, 170]);
   paintEmployeeColumns();
 }
