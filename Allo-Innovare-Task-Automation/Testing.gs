@@ -2,7 +2,12 @@
  * Allo Innovare — assignment tests and interviewer demonstrations.
  * Tests force Notification Mode to TEST. They reset the demo task rows.
  * They do not send email. Set Allow Test Reset to FALSE after go-live.
+ *
+ * ALLO_SKIP_DASHBOARD_PAINT keeps a full live run inside Apps Script's time
+ * limit. The painted dashboard is rebuilt once after the run.
  */
+
+var ALLO_SKIP_DASHBOARD_PAINT = false;
 
 function runAllAssignmentTests() {
   if (!testsAllowed()) {
@@ -12,6 +17,7 @@ function runAllAssignmentTests() {
   }
   var previousMode = String(getConfig('Notification Mode') || 'TEST');
   setConfig('Notification Mode', 'TEST');
+  ALLO_SKIP_DASHBOARD_PAINT = true;
   var cases = [
     test01RecurringCycle,
     test02SinglePointCompletion,
@@ -23,24 +29,37 @@ function runAllAssignmentTests() {
     test08DuplicatePrevention
   ];
   var results = [];
-  for (var i = 0; i < cases.length; i++) {
+  try {
+    for (var i = 0; i < cases.length; i++) {
+      try {
+        results.push(cases[i]());
+      } catch (error) {
+        results.push(makeResult(
+          'Test ' + (i + 1),
+          cases[i].name,
+          '',
+          'The test completes without an exception.',
+          String(error && error.stack ? error.stack : error),
+          false,
+          'Exception'
+        ));
+      }
+      writeTestResults(results);
+    }
+  } finally {
+    ALLO_SKIP_DASHBOARD_PAINT = false;
     try {
-      results.push(cases[i]());
-    } catch (error) {
-      results.push(makeResult(
-        'Test ' + (i + 1),
-        cases[i].name,
-        '',
-        'The test completes without an exception.',
-        String(error && error.stack ? error.stack : error),
-        false,
-        'Exception'
-      ));
+      setConfig('Test Now', '');
+      setConfig('Notification Mode', previousMode);
+    } catch (cleanupError) {
+      Logger.log(cleanupError);
     }
   }
-  setConfig('Test Now', '');
-  setConfig('Notification Mode', previousMode);
-  writeTestResults(results);
+  try {
+    updateManagerDashboard();
+  } catch (dashboardError) {
+    Logger.log(dashboardError);
+  }
   var passed = 0;
   for (var r = 0; r < results.length; r++) if (results[r].pass) passed++;
   var summary = passed + ' of ' + results.length + ' assignment tests passed. See the Test Results sheet.';

@@ -104,6 +104,9 @@ function getManagerDashboardData() {
 }
 
 function updateManagerDashboard() {
+  if (typeof ALLO_SKIP_DASHBOARD_PAINT !== 'undefined' && ALLO_SKIP_DASHBOARD_PAINT) {
+    return getManagerDashboardData();
+  }
   return withLock(function () {
     var data = getManagerDashboardData();
     var sheet = getSheet(SHEETS.DASHBOARD);

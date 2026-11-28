@@ -30,10 +30,13 @@ function setupSpreadsheet() {
     clearConfigCache();
     ensureSpreadsheetTimeZone();
     insertDummyData();
-    setupDataValidation();
-    setupConditionalFormatting();
-    setupProtections();
-    setupDashboard();
+    var fastTestRun = typeof ALLO_SKIP_DASHBOARD_PAINT !== 'undefined' && ALLO_SKIP_DASHBOARD_PAINT;
+    if (!fastTestRun) {
+      setupDataValidation();
+      setupConditionalFormatting();
+      setupProtections();
+      setupDashboard();
+    }
     updateEmployeeView('All');
     try {
       setupTriggers();
