@@ -480,7 +480,7 @@ function test08DuplicatePrevention() {
   check(errors, handlers.runHourlyAutomation === 1, 'Hourly triggers: ' + handlers.runHourlyAutomation);
   check(errors, handlers.runDailyAutomation === 1, 'Daily triggers: ' + handlers.runDailyAutomation);
   check(errors, handlers.handleEdit === 1, 'Edit triggers: ' + handlers.handleEdit);
-  check(errors, getSpreadsheet().getSpreadsheetTimeZone() === 'Asia/Kolkata', 'Timezone ' + getSpreadsheet().getSpreadsheetTimeZone());
+  check(errors, isSameZone(getSpreadsheet().getSpreadsheetTimeZone(), 'Asia/Kolkata'), 'Timezone ' + getSpreadsheet().getSpreadsheetTimeZone());
 
   clockAt('2026-12-01T17:20:00+05:30');
   var beforeAlerts = countSentNotifications(NOTICE_TYPE.MANAGER);

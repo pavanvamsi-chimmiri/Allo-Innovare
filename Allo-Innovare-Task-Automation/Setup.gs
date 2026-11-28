@@ -30,10 +30,10 @@ function setupSpreadsheet() {
     clearConfigCache();
     ensureSpreadsheetTimeZone();
     insertDummyData();
+    setupConditionalFormatting();
     var fastTestRun = typeof ALLO_SKIP_DASHBOARD_PAINT !== 'undefined' && ALLO_SKIP_DASHBOARD_PAINT;
     if (!fastTestRun) {
       setupDataValidation();
-      setupConditionalFormatting();
       setupProtections();
       setupDashboard();
     }
@@ -217,6 +217,15 @@ function ensureDefaultConfig() {
   clearConfigCache();
 }
 
+function isSameZone(left, right) {
+  function canon(zone) {
+    var name = String(zone || '').trim();
+    if (name === 'Asia/Calcutta') return 'Asia/Kolkata';
+    return name;
+  }
+  return canon(left) === canon(right);
+}
+
 function ensureSpreadsheetTimeZone() {
   var ss = getSpreadsheet();
   var desired = getTimeZone();
@@ -226,7 +235,7 @@ function ensureSpreadsheetTimeZone() {
   } catch (error) {
     current = '';
   }
-  if (current === desired) return;
+  if (isSameZone(current, desired)) return;
   var employee = getSheet(SHEETS.EMPLOYEE);
   if (employee.getLastRow() >= LAYOUT.EMP_DATA) {
     logWarn('timezone', 'Spreadsheet timezone is ' + current + ' and configuration is ' + desired + '. Existing due dates were left untouched.');
