@@ -135,6 +135,29 @@ function syncTasksFromMaster() {
   }
   if (additions.length) appendRows(getSheet(SHEETS.EMPLOYEE), additions);
   refreshTaskDescriptors(masters);
+  repairBlankDueDates(masters);
+}
+
+function repairBlankDueDates(masters) {
+  var byId = {};
+  var source = masters || getMasterTasks();
+  for (var i = 0; i < source.length; i++) byId[source[i].taskId] = source[i];
+  var sheet = getSheet(SHEETS.EMPLOYEE);
+  removeSheetFilter(sheet);
+  var tasks = getEmployeeTasks();
+  for (var t = 0; t < tasks.length; t++) {
+    var task = tasks[t];
+    if (task.due) continue;
+    var master = byId[task.taskId];
+    if (!master || !isActiveStatus(master.activeStatus)) continue;
+    var due = initialDueDate(master);
+    var nextDue = projectNextDue(due, master);
+    rangeOf(sheet, task._row, EMP_COL.DUE, 1, 1).setValue(due);
+    rangeOf(sheet, task._row, EMP_COL.NEXT_DUE, 1, 1).setValue(nextDue);
+    if (isOpenStatus(task.status) && now().getTime() > due.getTime()) {
+      rangeOf(sheet, task._row, EMP_COL.STATUS, 1, 1).setValue(TASK_STATUS.OVERDUE);
+    }
+  }
 }
 
 function assignMissingTaskIds() {

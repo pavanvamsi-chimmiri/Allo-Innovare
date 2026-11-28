@@ -4,11 +4,28 @@
  * tasks, validations, and triggers are repaired without duplicating rows.
  */
 
+function removeSheetFilter(sheet) {
+  if (!sheet || !sheet.getFilter) return;
+  var filter = null;
+  try {
+    filter = sheet.getFilter();
+  } catch (error) {
+    filter = null;
+  }
+  if (!filter) return;
+  try {
+    filter.remove();
+  } catch (error) {
+    Logger.log(error);
+  }
+}
+
 function setupSpreadsheet() {
   var triggerMessage = '';
   var result = withLock(function () {
     createSheets();
     initializeHeaders();
+    removeSheetFilter(getSpreadsheet().getSheetByName(SHEETS.EMPLOYEE));
     ensureDefaultConfig();
     clearConfigCache();
     ensureSpreadsheetTimeZone();

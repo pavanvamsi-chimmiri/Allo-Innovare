@@ -93,16 +93,22 @@ function writeTestResults(results) {
 }
 
 function resetOperationalData() {
-  clearDataRows(getSheet(SHEETS.EMPLOYEE), LAYOUT.EMP_DATA, EMP_HEADERS.length);
+  var employee = getSheet(SHEETS.EMPLOYEE);
+  removeSheetFilter(employee);
+  employee.getRange(2, 2).setValue('All');
+  clearDataRows(employee, LAYOUT.EMP_DATA, EMP_HEADERS.length);
   clearDataRows(getSheet(SHEETS.MASTER), LAYOUT.MASTER_DATA, MASTER_HEADERS.length);
   clearDataRows(getSheet(SHEETS.COMPLETION), LAYOUT.COMP_DATA, COMP_HEADERS.length);
   clearDataRows(getSheet(SHEETS.REVIEW), LAYOUT.REVIEW_DATA, REVIEW_HEADERS.length);
   clearDataRows(getSheet(SHEETS.NOTICE), LAYOUT.NOTICE_DATA, NOTICE_HEADERS.length);
   clearDataRows(getSheet(SHEETS.SYSTEM_LOG), LAYOUT.LOG_DATA, LOG_HEADERS.length);
   clearConfigCache();
+  ensureDefaultConfig();
+  clearConfigCache();
   insertDummyData();
   paintEmployeeColumns();
   checkPendingTasks();
+  updateEmployeeView('All');
 }
 
 function simulateEdit(sheet, row, column, value) {
@@ -280,10 +286,13 @@ function test05ManagerAcknowledgement() {
   });
   check(errors, recorded.ok === true, 'Acknowledgement was not recorded.');
   var review = findReview('TSK-001', 1);
-  check(errors, review.reviewStatus === REVIEW_STATUS.ACKNOWLEDGED, 'Review status is ' + review.reviewStatus);
-  check(errors, formatMinute(review.acknowledgedAt) === '2026-12-01 17:20', 'Ack time ' + formatMinute(review.acknowledgedAt));
-  check(errors, review.comments === comments, 'Comments were not stored.');
-  check(errors, review.acknowledgedBy === 'manager@example.com', 'Acknowledged by ' + review.acknowledgedBy);
+  check(errors, !!review, 'Manager Review row was not opened.');
+  if (review) {
+    check(errors, review.reviewStatus === REVIEW_STATUS.ACKNOWLEDGED, 'Review status is ' + review.reviewStatus);
+    check(errors, formatMinute(review.acknowledgedAt) === '2026-12-01 17:20', 'Ack time ' + formatMinute(review.acknowledgedAt));
+    check(errors, review.comments === comments, 'Comments were not stored.');
+    check(errors, review.acknowledgedBy === 'manager@example.com', 'Acknowledged by ' + review.acknowledgedBy);
+  }
   var task = resolveEmployeeTask('TSK-001');
   check(errors, task.status === TASK_STATUS.OVERDUE, 'Employee task status became ' + task.status);
   check(errors, task.managerReview === REVIEW_STATUS.ACKNOWLEDGED, 'Employee sheet review status is ' + task.managerReview);
@@ -363,16 +372,21 @@ function test07EscalationTiming() {
   check(errors, weekdayIndex(fridayDeadline, getTimeZone()) === 1, 'Friday + 4 business hours landed on weekday ' + weekdayIndex(fridayDeadline, getTimeZone()));
   check(errors, formatMinute(fridayDeadline).slice(-5) === '12:15', 'Friday deadline time was ' + formatMinute(fridayDeadline));
 
-  var due = resolveEmployeeTask('TSK-003').due;
-  var deadline = acknowledgementDeadline(alert.sentAt);
+  var dueTask = resolveEmployeeTask('TSK-003');
+  var due = dueTask ? dueTask.due : null;
+  var deadline = alert ? acknowledgementDeadline(alert.sentAt) : null;
+  if (alert && deadline) {
   clockAt(new Date(deadline.getTime() - 60000).toISOString());
   checkManagerAcknowledgement();
-  check(errors, findReview('TSK-003', 1).escalationStatus === ESCALATION_STATUS.MONITORING, 'Flagged before the acknowledgement deadline.');
+  var beforeDeadline = findReview('TSK-003', 1);
+  check(errors, !!beforeDeadline && beforeDeadline.escalationStatus === ESCALATION_STATUS.MONITORING, 'Flagged before the acknowledgement deadline. Status ' + (beforeDeadline ? beforeDeadline.escalationStatus : 'missing'));
 
   clockAt(new Date(deadline.getTime() + 60000).toISOString());
   checkManagerAcknowledgement();
-  check(errors, findReview('TSK-003', 1).escalationStatus === ESCALATION_STATUS.REVIEW, 'Escalation Review was not flagged after the deadline. Status ' + findReview('TSK-003', 1).escalationStatus);
+  var flagged = findReview('TSK-003', 1);
+  check(errors, !!flagged && flagged.escalationStatus === ESCALATION_STATUS.REVIEW, 'Escalation Review was not flagged after the deadline. Status ' + (flagged ? flagged.escalationStatus : 'missing'));
   check(errors, !findNotification('TSK-003', 1, NOTICE_TYPE.LEADERSHIP), 'Leadership email was sent by the acknowledgement check.');
+  }
 
   clockAt('2026-12-02T16:00:00+05:30');
   var portal = resolveEmployeeTask('TSK-002');
@@ -414,19 +428,22 @@ function test08DuplicatePrevention() {
   simulateEdit(sheet, task._row, EMP_COL.STATUS, TASK_STATUS.COMPLETED);
   var first = getCompletion('TSK-002', 1);
   var second = processTaskCompletion('TSK-002');
+  check(errors, !!first, 'The first completion was not recorded.');
   check(errors, second.ok === false || second.skipped === true, 'A second submission was accepted.');
-  var duplicate = writeCompletionLog({
-    taskId: 'TSK-002',
-    taskName: 'Portal Task A',
-    employee: 'Employee B',
-    cycle: 1,
-    completedAt: now(),
-    ticketId: 'PORTAL-ONCE',
-    proof: 'Completed once.',
-    previousDue: first.previousDue,
-    nextDue: first.nextDue
-  });
-  check(errors, duplicate.duplicate === true, 'Direct duplicate log write was accepted.');
+  if (first) {
+    var duplicate = writeCompletionLog({
+      taskId: 'TSK-002',
+      taskName: 'Portal Task A',
+      employee: 'Employee B',
+      cycle: 1,
+      completedAt: now(),
+      ticketId: 'PORTAL-ONCE',
+      proof: 'Completed once.',
+      previousDue: first.previousDue,
+      nextDue: first.nextDue
+    });
+    check(errors, duplicate.duplicate === true, 'Direct duplicate log write was accepted.');
+  }
   check(errors, countCompletions('TSK-002', 1) === 1, 'Cycle 1 log rows: ' + countCompletions('TSK-002', 1));
   var current = resolveEmployeeTask('TSK-002');
   var extra = generateNextCycle(current);
