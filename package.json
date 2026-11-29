@@ -1,0 +1,8 @@
+{
+  "name": "allo-innovare-task-automation",
+  "private": true,
+  "description": "Local test runner for the Allo Innovare recurring-task Apps Script project.",
+  "scripts": {
+    "test": "node tests/run-tests.js"
+  }
+}
