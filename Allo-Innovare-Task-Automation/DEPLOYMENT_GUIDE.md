@@ -1,5 +1,7 @@
 # Deployment guide
 
+The issued original of this guide is [Allo-Innovare-Deployment-Guide.pdf](docs/Allo-Innovare-Deployment-Guide.pdf) (document AI-TA-DG-001, revision 1.0). The same pages are in [Allo-Innovare-Deployment-Guide.html](docs/Allo-Innovare-Deployment-Guide.html). Open the HTML in a browser and use Print if you need another PDF copy.
+
 This project does not create a Google spreadsheet on its own. The steps below install it into a blank spreadsheet in a Google account you control. Nothing in this repository has been authorized against a live sheet.
 
 Plan on doing the first run as the spreadsheet owner. Triggers run as the person who installs them, and that person must be able to edit protected columns.
