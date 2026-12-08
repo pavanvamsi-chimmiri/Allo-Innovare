@@ -6,150 +6,98 @@
 <style>
   @page {
     size: A4;
-    margin: 18mm 16mm 18mm 16mm;
+    margin: 16mm 16mm 16mm 16mm;
     @top-left {
-      content: "Allo Innovare  ·  Task Automation";
+      content: "Allo Innovare  —  Deployment Guide";
       font-family: "Liberation Sans", "Noto Sans", sans-serif;
-      font-size: 8.5pt;
-      letter-spacing: 0.04em;
-      color: #5c6b7a;
+      font-size: 9pt;
+      color: #3d5c4e;
     }
     @top-right {
-      content: "AI-TA-DG-001  ·  Rev 1.0";
+      content: "AI-TA-DG-001";
       font-family: "Liberation Sans", "Noto Sans", sans-serif;
-      font-size: 8.5pt;
-      letter-spacing: 0.04em;
-      color: #5c6b7a;
-    }
-    @bottom-left {
-      content: "Original deployment document  ·  29 November 2026";
-      font-family: "Liberation Sans", "Noto Sans", sans-serif;
-      font-size: 8pt;
-      color: #5c6b7a;
+      font-size: 9pt;
+      color: #3d5c4e;
     }
     @bottom-right {
       content: counter(page);
       font-family: "Liberation Sans", "Noto Sans", sans-serif;
       font-size: 9pt;
-      color: #1a2332;
+      color: #1c2421;
     }
-  }
-  @page :first {
-    margin: 0;
-    @top-left { content: none; }
-    @top-right { content: none; }
-    @bottom-left { content: none; }
-    @bottom-right { content: none; }
   }
 
   * { box-sizing: border-box; }
   html, body {
     margin: 0;
     padding: 0;
-    color: #1a2332;
-    font-family: "Liberation Serif", "DejaVu Serif", "Noto Serif", serif;
+    color: #1c2421;
+    font-family: "Liberation Sans", "Noto Sans", sans-serif;
     font-size: 11pt;
     line-height: 1.45;
     background: #fff;
   }
 
-  .cover {
-    page-break-after: always;
-    height: 297mm;
-    width: 210mm;
-    position: relative;
-    background: #0e2a47;
-    color: #f7f4ee;
-    overflow: hidden;
+  .titleblock {
+    border-top: 3.5pt solid #1f6b4a;
+    padding-top: 6mm;
+    margin: 0 0 6mm 0;
   }
-  .cover-rule {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 8mm;
-    background: #c4a574;
-  }
-  .cover-inner {
-    padding: 28mm 18mm 22mm 22mm;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-  }
-  .kicker {
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    font-size: 9.5pt;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: #c4a574;
-    margin: 0 0 18mm 0;
-  }
-  .org {
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    font-weight: 600;
-    font-size: 13pt;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+  .titleblock .org {
     margin: 0;
+    font-size: 11pt;
+    color: #1f6b4a;
+    font-weight: 700;
   }
-  .cover h1 {
-    font-family: "Liberation Serif", "DejaVu Serif", serif;
-    font-weight: 400;
-    font-size: 42pt;
-    line-height: 1.05;
-    margin: 8mm 0 4mm 0;
-    letter-spacing: -0.01em;
+  .titleblock h1 {
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 1.5mm 0 2mm 0;
+    color: #1c2421;
   }
-  .cover .subtitle {
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    font-size: 13pt;
-    font-weight: 400;
-    color: #d5deE6;
+  .titleblock .subtitle {
+    margin: 0 0 4mm 0;
+    font-size: 11pt;
+    color: #24312b;
+  }
+  .facts {
+    width: 100%;
+    border-collapse: collapse;
     margin: 0;
-    max-width: 140mm;
+    font-size: 10pt;
   }
-  .cover-meta {
-    margin-top: auto;
-    border-top: 0.4pt solid rgba(196, 165, 116, 0.7);
-    padding-top: 8mm;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4mm 12mm;
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    font-size: 9.5pt;
+  .facts td {
+    border: none;
+    border-top: 0.4pt solid #c5d5cc;
+    background: transparent;
+    padding: 1.6mm 3mm 1.6mm 0;
+    vertical-align: top;
   }
-  .cover-meta .label {
-    display: block;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #c4a574;
-    font-size: 7.5pt;
-    margin-bottom: 1mm;
+  .facts td.label {
+    width: 28mm;
+    color: #1f6b4a;
+    font-weight: 700;
   }
-  .cover-meta .value { color: #f7f4ee; }
 
   h2 {
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    font-weight: 600;
-    font-size: 14.5pt;
-    color: #0e2a47;
-    margin: 8mm 0 3mm 0;
-    padding-bottom: 1.5mm;
-    border-bottom: 0.6pt solid #c4a574;
+    font-weight: 700;
+    font-size: 13.5pt;
+    color: #1f6b4a;
+    margin: 7mm 0 2.5mm 0;
     page-break-after: avoid;
-    line-height: 1.2;
+    line-height: 1.25;
   }
   h3 {
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 11.5pt;
-    color: #0e2a47;
+    color: #1f6b4a;
     margin: 5mm 0 2mm 0;
     page-break-after: avoid;
   }
   p { margin: 0 0 3mm 0; orphans: 3; widows: 3; }
   strong { font-weight: 700; }
-  a { color: #0e2a47; text-decoration: none; }
+  a { color: #1f6b4a; text-decoration: none; }
 
   ol.steps, ul.plain {
     margin: 0 0 3.5mm 0;
@@ -157,9 +105,8 @@
   }
   ol.steps li, ul.plain li { margin: 0 0 1.4mm 0; }
   ol.steps li::marker {
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    color: #0e2a47;
-    font-weight: 600;
+    color: #1f6b4a;
+    font-weight: 700;
   }
 
   table {
@@ -171,13 +118,11 @@
   }
   th {
     font-family: "Liberation Sans", "Noto Sans", sans-serif;
-    font-weight: 600;
-    font-size: 8.5pt;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-weight: 700;
+    font-size: 10pt;
     text-align: left;
-    background: #0e2a47;
-    color: #f7f4ee;
+    background: #1f6b4a;
+    color: #f4faf6;
     padding: 2mm 2.4mm;
   }
   td {
@@ -185,20 +130,33 @@
     border-bottom: 0.3pt solid #d5dbe2;
     vertical-align: top;
   }
-  tr:nth-child(even) td { background: #f6f4ef; }
+  tr:nth-child(even) td { background: #f3f7f4; }
+  table.facts { margin: 0; font-size: 10.5pt; page-break-inside: avoid; }
+  table.facts td {
+    border: none;
+    border-top: 0.4pt solid #c5d5cc;
+    background: #fff;
+    padding: 1.6mm 3mm 1.6mm 0;
+  }
+  table.facts td.label {
+    width: 32mm;
+    color: #1f6b4a;
+    font-weight: 700;
+    background: #fff;
+  }
   td code, p code, li code {
-    font-family: "JetBrains Mono", "Liberation Mono", monospace;
-    font-size: 9pt;
-    background: #f3f1ea;
-    padding: 0 1mm;
+    font-family: "Liberation Mono", monospace;
+    font-size: 9.5pt;
+    background: #eef4f0;
+    padding: 0 0.6mm;
   }
 
   pre {
-    font-family: "JetBrains Mono", "Liberation Mono", monospace;
-    font-size: 9pt;
+    font-family: "Liberation Mono", monospace;
+    font-size: 9.5pt;
     line-height: 1.45;
-    background: #f6f4ef;
-    border-left: 2.5pt solid #c4a574;
+    background: #f3f7f4;
+    border-left: 2.5pt solid #1f6b4a;
     padding: 3mm 4mm;
     margin: 2mm 0 4mm 0;
     page-break-inside: avoid;
@@ -211,8 +169,8 @@
     margin-bottom: 4mm;
   }
   .note {
-    border-left: 2.5pt solid #0e2a47;
-    background: #f4f7fa;
+    border-left: 2.5pt solid #1f6b4a;
+    background: #f3f7f4;
     padding: 3mm 4mm;
     margin: 0 0 4mm 0;
     page-break-inside: avoid;
@@ -230,11 +188,10 @@
     gap: 4mm;
     border-bottom: 0.3pt dotted #c5ced6;
     padding: 1.6mm 0;
-    font-family: "Liberation Sans", "Noto Sans", sans-serif;
     font-size: 10.5pt;
   }
   .toc .num {
-    color: #8a6a32;
+    color: #1f6b4a;
     font-variant-numeric: tabular-nums;
     margin-right: 3mm;
   }
@@ -249,26 +206,32 @@
   .file-list code { background: transparent; padding: 0; }
 
   .keep { page-break-inside: avoid; }
+
+  .print-hint {
+    font-size: 10pt;
+    color: #3d5c4e;
+    background: #f3f7f4;
+    border: 0.4pt solid #c5d5cc;
+    padding: 2.5mm 3mm;
+    margin: 0 0 6mm 0;
+  }
+  @media print { .print-hint { display: none; } }
 </style>
 </head>
 <body>
 
-<section class="cover">
-  <div class="cover-rule"></div>
-  <div class="cover-inner">
-    <p class="kicker">Founder's Office · AI Operations</p>
-    <p class="org">Allo Innovare</p>
-    <h1>Deployment<br>Guide</h1>
-    <p class="subtitle">Task automation for recurring work, same-day manager alerts, acknowledgements, and leadership escalation. Google Sheets is the operating record. Google Apps Script is the automation.</p>
-    <div class="cover-meta">
-      <div><span class="label">Document</span><span class="value">AI-TA-DG-001</span></div>
-      <div><span class="label">Revision</span><span class="value">1.0 — Original</span></div>
-      <div><span class="label">Date</span><span class="value">29 November 2026</span></div>
-      <div><span class="label">System</span><span class="value">Sheets and Apps Script</span></div>
-      <div><span class="label">Time zone</span><span class="value">Asia/Kolkata (IST)</span></div>
-      <div><span class="label">Status</span><span class="value">Issued for installation</span></div>
-    </div>
-  </div>
+<p class="print-hint">To save a PDF, open this file in a browser, choose Print, and pick Save as PDF. The pages are already A4.</p>
+
+<section class="titleblock">
+  <p class="org">Allo Innovare · Founder's Office</p>
+  <h1>Deployment guide</h1>
+  <p class="subtitle">How to install the recurring-task sheet. Google Sheets holds the record. Google Apps Script runs the alerts, acknowledgements, and leadership escalation.</p>
+  <table class="facts">
+    <tr><td class="label">Document</td><td>AI-TA-DG-001, revision 1.0</td></tr>
+    <tr><td class="label">System</td><td>Google Sheets and Apps Script</td></tr>
+    <tr><td class="label">Time zone</td><td>Asia/Kolkata (IST)</td></tr>
+    <tr><td class="label">Status</td><td>Issued for installation</td></tr>
+  </table>
 </section>
 
 <h2>Purpose</h2>
