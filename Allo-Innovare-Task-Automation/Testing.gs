@@ -745,6 +745,42 @@ function requireDemoMode() {
   return true;
 }
 
+function testOneTimeStaysCompleted() {
+  var errors = [];
+  clockAt('2026-12-08T16:00:00+05:30');
+  resetOperationalData();
+  appendRows(getSheet(SHEETS.MASTER), [[
+    'TSK-005',
+    'Weekly report',
+    'Employee A',
+    'One time',
+    '',
+    'A one-time report for the founder.',
+    'The employee row stays Completed.',
+    'FALSE',
+    '17:00',
+    'Active',
+    now()
+  ]]);
+  syncTasksFromMaster();
+  var task = resolveEmployeeTask('TSK-005');
+  check(errors, !!task && task.status === TASK_STATUS.PENDING, 'One-time task did not open as Pending.');
+  var sheet = getSheet(SHEETS.EMPLOYEE);
+  simulateEdit(sheet, task._row, EMP_COL.PROOF, 'WhatsApp Ops Group — posted the weekly report');
+  simulateEdit(sheet, task._row, EMP_COL.STATUS, TASK_STATUS.COMPLETED);
+  var closed = resolveEmployeeTask('TSK-005');
+  check(errors, !!closed && closed.status === TASK_STATUS.COMPLETED, 'Status after completion was ' + (closed ? closed.status : 'missing'));
+  check(errors, !!closed && Number(closed.cycle) === 1, 'Cycle changed to ' + (closed ? closed.cycle : 'missing'));
+  check(errors, !!closed && closed.proof.indexOf('weekly report') !== -1, 'Proof was cleared off the completed row.');
+  check(errors, !!getCompletion('TSK-005', 1), 'Completion Log has no row.');
+  runHourlyAutomation();
+  var again = resolveEmployeeTask('TSK-005');
+  check(errors, !!again && again.status === TASK_STATUS.COMPLETED, 'Hourly pass changed the status to ' + (again ? again.status : 'missing'));
+  check(errors, !!again && Number(again.cycle) === 1, 'Hourly pass changed the cycle to ' + (again ? again.cycle : 'missing'));
+  if (errors.length) throw new Error(errors.join(' | '));
+  return 'One-time task stayed Completed.';
+}
+
 function demoRestoreToday() {
   if (!requireDemoMode()) return 'Blocked';
   setConfig('Test Now', '');

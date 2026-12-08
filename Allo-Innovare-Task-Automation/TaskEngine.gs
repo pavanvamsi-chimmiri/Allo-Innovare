@@ -39,7 +39,13 @@ function normalizeMaster(obj) {
   };
 }
 
+function isOneTimeTask(master) {
+  var type = String(master && master.frequencyType ? master.frequencyType : '').trim().toLowerCase();
+  return type === 'one time' || type === 'one-time' || type === 'once';
+}
+
 function frequencyDaysOf(master) {
+  if (isOneTimeTask(master)) return 0;
   var numeric = Number(master.frequencyDays);
   if (isFinite(numeric) && numeric > 0) return Math.round(numeric);
   return FREQUENCY_DAYS[master.frequencyType] || 0;
@@ -182,6 +188,10 @@ function fillFrequencyDays() {
   for (var i = 0; i < rows.length; i++) {
     var type = asText(rows[i]['Frequency Type']);
     var days = rows[i]['Frequency Days'];
+    if (isOneTimeTask({ frequencyType: type })) {
+      if (days !== '' && days != null) rangeOf(sheet, rows[i]._row, MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue('');
+      continue;
+    }
     if (FREQUENCY_DAYS[type] && (days === '' || days == null)) {
       rangeOf(sheet, rows[i]._row, MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue(FREQUENCY_DAYS[type]);
     }
@@ -277,6 +287,7 @@ function generateNextCycle(task, completionRecord) {
   }
   var master = getMasterById(current.taskId);
   if (!master) return { ok: false, reason: 'Task is missing from the Task Master.' };
+  if (isOneTimeTask(master)) return closeOneTimeTask(current, record);
   var nextDue = toDate(record.nextDue) || calculateNextDueDate(
     record.completedAt || now(),
     frequencyDaysOf(master),
@@ -291,6 +302,23 @@ function generateNextCycle(task, completionRecord) {
   writeBlock(getSheet(SHEETS.EMPLOYEE), current._row, 1, [row]);
   rangeOf(getSheet(SHEETS.EMPLOYEE), current._row, EMP_COL.STATUS, 1, 1).clearNote();
   return { ok: true, cycle: Number(current.cycle) + 1, due: nextDue, nextDue: following };
+}
+
+function closeOneTimeTask(current, record) {
+  var master = getMasterById(current.taskId);
+  var sheet = getSheet(SHEETS.EMPLOYEE);
+  var row = buildEmployeeValues(master, Number(current.cycle), current.due, TASK_STATUS.COMPLETED);
+  row[EMP_COL.TICKET - 1] = asStoredText(record.ticketId || current.ticketId || '');
+  row[EMP_COL.PROOF - 1] = asStoredText(record.proof || current.proof || '');
+  row[EMP_COL.COMPLETED_BY - 1] = asStoredText(record.recordedBy || current.completedBy || current.employee);
+  row[EMP_COL.COMPLETED_AT - 1] = toDate(record.completedAt) || now();
+  row[EMP_COL.NEXT_DUE - 1] = '';
+  writeBlock(sheet, current._row, 1, [row]);
+  var cell = rangeOf(sheet, current._row, EMP_COL.STATUS, 1, 1);
+  cell.clearNote();
+  var paint = statusColor(TASK_STATUS.COMPLETED);
+  cell.setBackground(paint.bg).setFontColor(paint.font);
+  return { ok: true, closed: true, cycle: Number(current.cycle), due: current.due };
 }
 
 function repairIncompleteAdvances() {

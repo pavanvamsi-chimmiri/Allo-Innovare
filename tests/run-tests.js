@@ -87,6 +87,7 @@ try {
     process.exit(1);
   }
   console.log('\n' + results.length + ' assignment tests passed.');
+  console.log(context.testOneTimeStaysCompleted());
   const outbox = context.TEST_MAIL_OUTBOX();
   if (outbox.length) {
     console.error('TEST mode called MailApp ' + outbox.length + ' time(s).');

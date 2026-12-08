@@ -54,8 +54,9 @@ function validateCompletion(task, input) {
   var master = task.master || getMasterById(task.taskId);
   if (!master) errors.push('This task is not in the Task Master.');
   else if (!isActiveStatus(master.activeStatus)) errors.push('This task is inactive in the Task Master.');
+  var oneTime = !!(master && isOneTimeTask(master));
   var days = master ? frequencyDaysOf(master) : 0;
-  if (master && !(days > 0)) errors.push('Frequency days are not configured on the Task Master.');
+  if (master && !oneTime && !(days > 0)) errors.push('Frequency days are not configured on the Task Master.');
   if (task.taskId && task.cycle && hasCompletion(task.taskId, task.cycle)) {
     errors.push('Cycle ' + task.cycle + ' already has a completion record.');
   }
@@ -69,7 +70,7 @@ function validateCompletion(task, input) {
   }
   if (ticket.length > 100) errors.push('Ticket ID must be 100 characters or fewer.');
   if (proof.length > 1000) errors.push('The update must be 1000 characters or fewer.');
-  return { ok: errors.length === 0, errors: errors, requiresTicket: requiresTicket, master: master };
+  return { ok: errors.length === 0, errors: errors, requiresTicket: requiresTicket, master: master, oneTime: oneTime };
 }
 
 function writeCompletionLog(entry) {
@@ -123,7 +124,7 @@ function processTaskCompletion(taskIdOrRow, input) {
     var clock = dueClock(master);
     var completedAt = explicit.completedAt ? toDate(explicit.completedAt) : now();
     var completedBy = explicit.completedBy || currentUserEmail() || task.employee;
-    var nextDue = calculateNextDueDate(completedAt, frequencyDaysOf(master), clock.hour, clock.minute, getTimeZone());
+    var nextDue = validation.oneTime ? '' : calculateNextDueDate(completedAt, frequencyDaysOf(master), clock.hour, clock.minute, getTimeZone());
     var entry = {
       taskId: task.taskId,
       taskName: task.taskName,
@@ -159,7 +160,9 @@ function processTaskCompletion(taskIdOrRow, input) {
     } catch (dashboardError) {
       logError('updateManagerDashboard', dashboardError);
     }
-    var message = task.taskName + ' cycle ' + task.cycle + ' recorded as ' + written.completionId + '. Next due ' + formatDateTime(advanced.due) + '.';
+    var message = advanced.closed
+      ? task.taskName + ' is Completed on Employee Tasks.'
+      : task.taskName + ' cycle ' + task.cycle + ' recorded as ' + written.completionId + '. Next due ' + formatDateTime(advanced.due) + '.';
     toast(message);
     logInfo('processTaskCompletion', message);
     return {
@@ -249,7 +252,9 @@ function handleMasterEdit(event) {
   if (range.getRow() < LAYOUT.MASTER_DATA) return;
   if (range.getColumn() === MASTER_COL.FREQUENCY_TYPE) {
     var type = asText(range.getValue());
-    if (FREQUENCY_DAYS[type]) {
+    if (isOneTimeTask({ frequencyType: type })) {
+      rangeOf(sheet, range.getRow(), MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue('');
+    } else if (FREQUENCY_DAYS[type]) {
       rangeOf(sheet, range.getRow(), MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue(FREQUENCY_DAYS[type]);
     }
   }

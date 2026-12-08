@@ -320,7 +320,7 @@ function setupDataValidation() {
 
   var master = getSheet(SHEETS.MASTER);
   var frequencyRule = SpreadsheetApp.newDataValidation()
-    .requireValueInList(['Daily', 'Every 7 days', 'Every 15 days', 'Every 30 days'], true)
+    .requireValueInList(['Daily', 'Every 7 days', 'Every 15 days', 'Every 30 days', 'One time'], true)
     .setAllowInvalid(false)
     .setHelpText('Choosing a frequency fills Frequency Days. Daily cycles use the cutoff in Configuration.')
     .build();
