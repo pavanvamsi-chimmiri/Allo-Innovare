@@ -322,7 +322,7 @@ function setupDataValidation() {
   var frequencyRule = SpreadsheetApp.newDataValidation()
     .requireValueInList(['Daily', 'Every 7 days', 'Every 15 days', 'Every 30 days', 'One time'], true)
     .setAllowInvalid(false)
-    .setHelpText('Choosing a frequency fills Frequency Days. Daily cycles use the cutoff in Configuration.')
+    .setHelpText('One time marks that task Completed on Employee Tasks. Other frequencies fill Frequency Days and keep repeating.')
     .build();
   rangeOf(master, LAYOUT.MASTER_DATA, MASTER_COL.FREQUENCY_TYPE, 400, 1).setDataValidation(frequencyRule);
   var ticketRule = SpreadsheetApp.newDataValidation()

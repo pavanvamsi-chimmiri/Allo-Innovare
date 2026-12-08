@@ -903,25 +903,26 @@ function testOneTimeStaysCompleted() {
     now()
   ]]);
   syncTasksFromMaster();
-  var task = resolveEmployeeTask('TSK-005');
-  check(errors, !!task && task.status === TASK_STATUS.PENDING, 'One-time task did not open as Pending.');
-  var sheet = getSheet(SHEETS.EMPLOYEE);
-  simulateEdit(sheet, task._row, EMP_COL.STATUS, TASK_STATUS.COMPLETED);
+  var opened = resolveEmployeeTask('TSK-005');
+  check(errors, !!opened && opened.status === TASK_STATUS.PENDING, 'One-time task did not open as Pending before the frequency was chosen.');
+  var masterSheet = getSheet(SHEETS.MASTER);
+  var master = getMasterById('TSK-005');
+  simulateEdit(masterSheet, master._row, MASTER_COL.FREQUENCY_TYPE, 'One time');
   var closed = resolveEmployeeTask('TSK-005');
-  check(errors, !!closed && closed.status === TASK_STATUS.COMPLETED, 'Status after completion was ' + (closed ? closed.status : 'missing'));
+  check(errors, !!closed && closed.status === TASK_STATUS.COMPLETED, 'Choosing One time left status ' + (closed ? closed.status : 'missing'));
+  check(errors, !!closed && closed.frequency === 'One time', 'Employee frequency was ' + (closed ? closed.frequency : 'missing'));
   check(errors, !!closed && Number(closed.cycle) === 1, 'Cycle changed to ' + (closed ? closed.cycle : 'missing'));
-  check(errors, !!closed && !closed.proof, 'Status-only completion stored a proof.');
   check(errors, !!getCompletion('TSK-005', 1), 'Completion Log has no row.');
   runHourlyAutomation();
   var again = resolveEmployeeTask('TSK-005');
   check(errors, !!again && again.status === TASK_STATUS.COMPLETED, 'Hourly pass changed the status to ' + (again ? again.status : 'missing'));
   check(errors, !!again && Number(again.cycle) === 1, 'Hourly pass changed the cycle to ' + (again ? again.cycle : 'missing'));
-  appendRows(getSheet(SHEETS.MASTER), [[
+  appendRows(masterSheet, [[
     'TSK-006',
     'One time with a note',
     'Employee A',
-    'One time',
-    '',
+    'Daily',
+    1,
     'A one-time report that includes a typed note.',
     'The typed note stays on the completed row.',
     'FALSE',
@@ -931,8 +932,10 @@ function testOneTimeStaysCompleted() {
   ]]);
   syncTasksFromMaster();
   var noted = resolveEmployeeTask('TSK-006');
-  simulateEdit(sheet, noted._row, EMP_COL.PROOF, 'WhatsApp Ops Group — posted the weekly report');
-  simulateEdit(sheet, noted._row, EMP_COL.STATUS, TASK_STATUS.COMPLETED);
+  var employeeSheet = getSheet(SHEETS.EMPLOYEE);
+  simulateEdit(employeeSheet, noted._row, EMP_COL.PROOF, 'WhatsApp Ops Group — posted the weekly report');
+  var notedMaster = getMasterById('TSK-006');
+  simulateEdit(masterSheet, notedMaster._row, MASTER_COL.FREQUENCY_TYPE, 'One time');
   var kept = resolveEmployeeTask('TSK-006');
   check(errors, !!kept && kept.status === TASK_STATUS.COMPLETED && kept.proof.indexOf('weekly report') !== -1, 'Typed proof was not kept.');
   runHourlyAutomation();

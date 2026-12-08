@@ -63,9 +63,9 @@ function validateCompletion(task, input) {
   var ticket = asText(input ? input.ticketId : '');
   var proof = asText(input ? input.proof : '');
   var requiresTicket = !!(master && master.requiresTicket);
-  if (requiresTicket) {
-    if (!ticket) errors.push('Ticket ID is required for this task.');
-  } else if (!proof && !oneTime) {
+  if (!oneTime && requiresTicket && !ticket) {
+    errors.push('Ticket ID is required for this task.');
+  } else if (!oneTime && !requiresTicket && !proof) {
     errors.push('Enter a work summary or WhatsApp update reference. This task does not use a ticket ID.');
   }
   if (ticket.length > 100) errors.push('Ticket ID must be 100 characters or fewer.');
@@ -246,17 +246,40 @@ function handleEmployeeSheetEdit(event) {
   }
 }
 
+function completeOneTimeMasterRows(masterRows) {
+  syncTasksFromMaster();
+  for (var i = 0; i < masterRows.length; i++) {
+    var taskId = asText(rangeOf(getSheet(SHEETS.MASTER), masterRows[i], MASTER_COL.TASK_ID, 1, 1).getValue());
+    if (!taskId) continue;
+    var master = getMasterById(taskId);
+    if (!master || !isOneTimeTask(master) || !isActiveStatus(master.activeStatus)) continue;
+    var task = resolveEmployeeTask(taskId);
+    if (!task) continue;
+    if (task.status === TASK_STATUS.COMPLETED && getCompletion(taskId, task.cycle)) continue;
+    processTaskCompletion(taskId, { force: true });
+  }
+}
+
 function handleMasterEdit(event) {
   var range = event.range;
   var sheet = range.getSheet();
-  if (range.getRow() < LAYOUT.MASTER_DATA) return;
-  if (range.getColumn() === MASTER_COL.FREQUENCY_TYPE) {
-    var type = asText(range.getValue());
-    if (isOneTimeTask({ frequencyType: type })) {
-      rangeOf(sheet, range.getRow(), MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue('');
-    } else if (FREQUENCY_DAYS[type]) {
-      rangeOf(sheet, range.getRow(), MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue(FREQUENCY_DAYS[type]);
+  var firstRow = Math.max(range.getRow(), LAYOUT.MASTER_DATA);
+  var lastRow = range.getRow() + range.getNumRows() - 1;
+  if (lastRow < LAYOUT.MASTER_DATA) return;
+  var firstCol = range.getColumn();
+  var lastCol = firstCol + range.getNumColumns() - 1;
+  var oneTimeRows = [];
+  if (firstCol <= MASTER_COL.FREQUENCY_TYPE && lastCol >= MASTER_COL.FREQUENCY_TYPE) {
+    for (var row = firstRow; row <= lastRow; row++) {
+      var type = asText(rangeOf(sheet, row, MASTER_COL.FREQUENCY_TYPE, 1, 1).getValue());
+      if (isOneTimeTask({ frequencyType: type })) {
+        rangeOf(sheet, row, MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue('');
+        oneTimeRows.push(row);
+      } else if (FREQUENCY_DAYS[type]) {
+        rangeOf(sheet, row, MASTER_COL.FREQUENCY_DAYS, 1, 1).setValue(FREQUENCY_DAYS[type]);
+      }
     }
+    if (oneTimeRows.length) completeOneTimeMasterRows(oneTimeRows);
   }
   if (range.getColumn() === MASTER_COL.TASK_ID) {
     var value = asText(range.getValue());
