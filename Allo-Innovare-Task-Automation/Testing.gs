@@ -391,7 +391,7 @@ function restoreOneTimeTasks() {
   if (toAdd.length) appendRows(getSheet(SHEETS.MASTER), toAdd);
   syncTasksFromMaster();
   for (var r = 0; r < saved.length; r++) {
-    if (saved[r].status !== TASK_STATUS.COMPLETED || !saved[r].proof && !saved[r].ticket) continue;
+    if (saved[r].status !== TASK_STATUS.COMPLETED) continue;
     var task = resolveEmployeeTask(saved[r].taskId);
     if (!task || task.status === TASK_STATUS.COMPLETED) continue;
     var sheet = getSheet(SHEETS.EMPLOYEE);
@@ -906,17 +906,37 @@ function testOneTimeStaysCompleted() {
   var task = resolveEmployeeTask('TSK-005');
   check(errors, !!task && task.status === TASK_STATUS.PENDING, 'One-time task did not open as Pending.');
   var sheet = getSheet(SHEETS.EMPLOYEE);
-  simulateEdit(sheet, task._row, EMP_COL.PROOF, 'WhatsApp Ops Group — posted the weekly report');
   simulateEdit(sheet, task._row, EMP_COL.STATUS, TASK_STATUS.COMPLETED);
   var closed = resolveEmployeeTask('TSK-005');
   check(errors, !!closed && closed.status === TASK_STATUS.COMPLETED, 'Status after completion was ' + (closed ? closed.status : 'missing'));
   check(errors, !!closed && Number(closed.cycle) === 1, 'Cycle changed to ' + (closed ? closed.cycle : 'missing'));
-  check(errors, !!closed && closed.proof.indexOf('weekly report') !== -1, 'Proof was cleared off the completed row.');
+  check(errors, !!closed && !closed.proof, 'Status-only completion stored a proof.');
   check(errors, !!getCompletion('TSK-005', 1), 'Completion Log has no row.');
   runHourlyAutomation();
   var again = resolveEmployeeTask('TSK-005');
   check(errors, !!again && again.status === TASK_STATUS.COMPLETED, 'Hourly pass changed the status to ' + (again ? again.status : 'missing'));
   check(errors, !!again && Number(again.cycle) === 1, 'Hourly pass changed the cycle to ' + (again ? again.cycle : 'missing'));
+  appendRows(getSheet(SHEETS.MASTER), [[
+    'TSK-006',
+    'One time with a note',
+    'Employee A',
+    'One time',
+    '',
+    'A one-time report that includes a typed note.',
+    'The typed note stays on the completed row.',
+    'FALSE',
+    '17:00',
+    'Active',
+    now()
+  ]]);
+  syncTasksFromMaster();
+  var noted = resolveEmployeeTask('TSK-006');
+  simulateEdit(sheet, noted._row, EMP_COL.PROOF, 'WhatsApp Ops Group — posted the weekly report');
+  simulateEdit(sheet, noted._row, EMP_COL.STATUS, TASK_STATUS.COMPLETED);
+  var kept = resolveEmployeeTask('TSK-006');
+  check(errors, !!kept && kept.status === TASK_STATUS.COMPLETED && kept.proof.indexOf('weekly report') !== -1, 'Typed proof was not kept.');
+  runHourlyAutomation();
+  check(errors, resolveEmployeeTask('TSK-006').status === TASK_STATUS.COMPLETED, 'Noted one-time task did not stay Completed.');
   if (errors.length) throw new Error(errors.join(' | '));
   return 'One-time task stayed Completed.';
 }

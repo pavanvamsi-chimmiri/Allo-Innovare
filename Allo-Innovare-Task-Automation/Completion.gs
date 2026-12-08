@@ -65,7 +65,7 @@ function validateCompletion(task, input) {
   var requiresTicket = !!(master && master.requiresTicket);
   if (requiresTicket) {
     if (!ticket) errors.push('Ticket ID is required for this task.');
-  } else if (!proof) {
+  } else if (!proof && !oneTime) {
     errors.push('Enter a work summary or WhatsApp update reference. This task does not use a ticket ID.');
   }
   if (ticket.length > 100) errors.push('Ticket ID must be 100 characters or fewer.');

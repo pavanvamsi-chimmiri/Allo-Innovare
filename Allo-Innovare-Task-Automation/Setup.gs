@@ -298,7 +298,7 @@ function setupDataValidation() {
   var statusRule = SpreadsheetApp.newDataValidation()
     .requireValueInList(statuses, true)
     .setAllowInvalid(false)
-    .setHelpText('Choose Completed only when the ticket or the work summary is filled in. Overdue is set by automation.')
+    .setHelpText('Set a one-time task to Completed to close it. A repeating task needs its ticket or work summary first. Overdue is set by automation.')
     .build();
   rangeOf(employeeSheet, LAYOUT.EMP_DATA, EMP_COL.STATUS, 400, 1).setDataValidation(statusRule);
 
