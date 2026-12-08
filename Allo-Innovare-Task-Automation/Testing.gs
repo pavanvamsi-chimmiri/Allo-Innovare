@@ -7,6 +7,8 @@
  * limit. The painted dashboard is rebuilt once after the run.
  * A live run that is still going after three minutes saves the rows already
  * finished and continues the rest in a new execution, so Test 8 is recorded.
+ * The run holds the script lock and removes the hourly trigger until it
+ * finishes, so a real-time trigger cannot escalate a task mid-test.
  */
 
 var ALLO_SKIP_DASHBOARD_PAINT = false;
@@ -56,18 +58,22 @@ function continueAssignmentTests() {
 }
 
 function runAssignmentTestsFrom(startIndex) {
+  return withLock(function () {
+    return runAssignmentTestsLocked(startIndex);
+  }, 120000);
+}
+
+function runAssignmentTestsLocked(startIndex) {
   setConfig('Notification Mode', 'TEST');
   ALLO_SKIP_DASHBOARD_PAINT = true;
   ALLO_AUDIT_ONLY = { 'TSK-001': true, 'TSK-002': true, 'TSK-003': true, 'TSK-004': true };
-  if (startIndex === 0) {
-    captureOneTimeTasks();
-    ensureSingleTriggerSet();
-  }
+  if (startIndex === 0) captureOneTimeTasks();
+  pauseAutomationTriggers();
   var cases = assignmentTestCases();
   var results = [];
   if (startIndex > 0) {
-    results = readSavedTestResults();
-    if (results.length < startIndex) startIndex = results.length;
+    results = orderedAssignmentResults(readSavedTestResults());
+    startIndex = results.length;
   }
   var started = Date.now();
   var pausedAt = -1;
@@ -108,9 +114,19 @@ function runAssignmentTestsFrom(startIndex) {
         Logger.log(cleanupError);
       }
       clearAssignmentContinuation();
+      try {
+        setupTriggers();
+      } catch (restoreError) {
+        logError('setupTriggers', restoreError);
+      }
     }
   }
   if (pausedAt !== -1) {
+    try {
+      setupTriggers();
+    } catch (restoreError) {
+      logError('setupTriggers', restoreError);
+    }
     scheduleAssignmentContinuation(pausedAt);
     var waiting = 'Saved ' + results.length + ' of 8 tests. Test ' + (pausedAt + 1) + ' continues automatically within a minute. You can also choose Run all 8 assignment tests again to continue now.';
     markTestRunNote(waiting);
@@ -132,15 +148,21 @@ function runAssignmentTestsFrom(startIndex) {
   return results;
 }
 
-function ensureSingleTriggerSet() {
-  if (typeof TEST_MAIL_OUTBOX === 'function') return;
-  var handlers = triggerCounts();
-  if (handlers.runHourlyAutomation === 1 && handlers.runDailyAutomation === 1 && handlers.handleEdit === 1) return;
-  try {
-    setupTriggers();
-  } catch (error) {
-    logError('setupTriggers', error);
+function orderedAssignmentResults(results) {
+  var byId = {};
+  for (var i = 0; i < results.length; i++) {
+    var id = String(results[i].id || '');
+    if (!/^Test [1-8]$/.test(id)) continue;
+    var current = byId[id];
+    if (!current || (!current.scenario && results[i].scenario)) byId[id] = results[i];
   }
+  var ordered = [];
+  for (var n = 1; n <= assignmentTestCases().length; n++) {
+    var key = 'Test ' + n;
+    if (!byId[key]) break;
+    ordered.push(byId[key]);
+  }
+  return ordered;
 }
 
 function readSavedTestResults() {
@@ -247,11 +269,15 @@ function check(errors, condition, message) {
 
 function writeTestResults(results) {
   var sheet = getSheet(SHEETS.TESTS);
-  clearDataRows(sheet, LAYOUT.TEST_DATA, TEST_HEADERS.length);
+  var clean = orderedAssignmentResults(results);
+  var last = Math.max(sheet.getLastRow(), LAYOUT.TEST_DATA + 15);
+  var clearing = rangeOf(sheet, LAYOUT.TEST_DATA, 1, last - LAYOUT.TEST_DATA + 1, TEST_HEADERS.length);
+  clearing.clearContent();
+  clearing.clearNote();
   var executed = realNow();
   var matrix = [];
-  for (var i = 0; i < results.length; i++) {
-    var result = results[i];
+  for (var i = 0; i < clean.length; i++) {
+    var result = clean[i];
     matrix.push([
       result.id,
       result.scenario,
@@ -267,7 +293,7 @@ function writeTestResults(results) {
     writeBlock(sheet, LAYOUT.TEST_DATA, 1, matrix);
     rangeOf(sheet, LAYOUT.TEST_DATA, 1, matrix.length, TEST_HEADERS.length).setWrap(true).setVerticalAlignment('top');
     for (var row = 0; row < matrix.length; row++) {
-      var paint = results[row].pass ? statusColor(TASK_STATUS.COMPLETED) : statusColor(TASK_STATUS.OVERDUE);
+      var paint = clean[row].pass ? statusColor(TASK_STATUS.COMPLETED) : statusColor(TASK_STATUS.OVERDUE);
       rangeOf(sheet, LAYOUT.TEST_DATA + row, TEST_COL.PASS, 1, 1).setBackground(paint.bg).setFontColor(paint.font).setFontWeight('bold');
     }
   }
@@ -652,12 +678,12 @@ function test07EscalationTiming() {
   var due = dueTask ? dueTask.due : null;
   var deadline = alert ? acknowledgementDeadline(alert.sentAt) : null;
   if (alert && deadline) {
-  clockAt(new Date(deadline.getTime() - 60000).toISOString());
+  clockAt(new Date(deadline.getTime() - 60000));
   checkManagerAcknowledgement();
   var beforeDeadline = findReview('TSK-003', 1);
   check(errors, !!beforeDeadline && beforeDeadline.escalationStatus === ESCALATION_STATUS.MONITORING, 'Flagged before the acknowledgement deadline. Status ' + (beforeDeadline ? beforeDeadline.escalationStatus : 'missing'));
 
-  clockAt(new Date(deadline.getTime() + 60000).toISOString());
+  clockAt(new Date(deadline.getTime() + 60000));
   checkManagerAcknowledgement();
   var flagged = findReview('TSK-003', 1);
   check(errors, !!flagged && flagged.escalationStatus === ESCALATION_STATUS.REVIEW, 'Escalation Review was not flagged after the deadline. Status ' + (flagged ? flagged.escalationStatus : 'missing'));
@@ -740,6 +766,11 @@ function test08DuplicatePrevention() {
   for (var a = 0; a < assignmentIds.length; a++) {
     check(errors, countMasterId(assignmentIds[a]) === 1, assignmentIds[a] + ' master rows: ' + countMasterId(assignmentIds[a]));
     check(errors, countEmployeeRows(assignmentIds[a]) === 1, assignmentIds[a] + ' employee rows: ' + countEmployeeRows(assignmentIds[a]));
+  }
+  try {
+    setupTriggers();
+  } catch (triggerError) {
+    logError('setupTriggers', triggerError);
   }
   var handlers = triggerCounts();
   check(errors, handlers.runHourlyAutomation === 1, 'Hourly triggers: ' + handlers.runHourlyAutomation);

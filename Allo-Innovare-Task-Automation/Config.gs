@@ -339,10 +339,10 @@ function blankRow(length) {
   return row;
 }
 
-function withLock(fn) {
+function withLock(fn, waitMs) {
   var lock = LockService.getScriptLock();
   var top = _lockDepth === 0;
-  if (top) lock.waitLock(30000);
+  if (top) lock.waitLock(waitMs || 30000);
   _lockDepth++;
   try {
     return fn();
@@ -394,14 +394,21 @@ function getConfigNumber(key, fallback) {
 function setConfig(key, value) {
   var sheet = getSheet(SHEETS.CONFIG);
   var rows = readObjects(sheet, LAYOUT.CONFIG_HEADER);
+  var stored = key === 'Test Now' ? textTimestamp(value) : value;
   for (var i = 0; i < rows.length; i++) {
     if (String(rows[i]['Setting'] || '').trim() === key) {
-      rangeOf(sheet, rows[i]._row, CONFIG_COL.VALUE, 1, 1).setValue(value);
+      var cell = rangeOf(sheet, rows[i]._row, CONFIG_COL.VALUE, 1, 1);
+      if (key === 'Test Now') {
+        cell.setNumberFormat('@');
+        cell.setValue(stored ? "'" + stored : '');
+      } else {
+        cell.setValue(stored);
+      }
       clearConfigCache();
       return;
     }
   }
-  appendRows(sheet, [[key, value, '']]);
+  appendRows(sheet, [[key, stored, '']]);
   clearConfigCache();
 }
 
@@ -449,10 +456,52 @@ function isDate(value) {
 function toDate(value) {
   if (value == null || value === '') return null;
   if (isDate(value)) return value;
-  if (typeof value === 'number' && isFinite(value)) return new Date(value);
-  var parsed = new Date(value);
+  if (typeof value === 'number' && isFinite(value)) {
+    if (Math.abs(value) >= 100000000000) return new Date(value);
+    return sheetsSerialToDate(value);
+  }
+  var text = String(value).trim();
+  if (text.charAt(0) === "'") text = text.substring(1).trim();
+  var parsed = new Date(text);
   if (isNaN(parsed.getTime())) return null;
   return parsed;
+}
+
+function sheetsSerialToDate(serial) {
+  var utcWall = new Date(Date.UTC(1899, 11, 30) + Math.round(Number(serial) * 86400000));
+  return zonedTimeToUtc(
+    utcWall.getUTCFullYear(),
+    utcWall.getUTCMonth() + 1,
+    utcWall.getUTCDate(),
+    utcWall.getUTCHours(),
+    utcWall.getUTCMinutes(),
+    utcWall.getUTCSeconds(),
+    getTimeZone()
+  );
+}
+
+function textTimestamp(value) {
+  if (value == null || value === '') return '';
+  var date = isDate(value) ? value : new Date(value);
+  if (isNaN(date.getTime())) return String(value);
+  return zonedTimestamp(date);
+}
+
+function zonedTimestamp(date) {
+  var zone = getTimeZone();
+  var stamp = Utilities.formatDate(date, zone, 'yyyy-MM-dd HH:mm:ss').replace(' ', 'T');
+  return stamp + zoneOffsetSuffix(date, zone);
+}
+
+function zoneOffsetSuffix(date, zone) {
+  var utc = Utilities.formatDate(date, 'UTC', 'yyyy-MM-dd HH:mm:ss');
+  var local = Utilities.formatDate(date, zone, 'yyyy-MM-dd HH:mm:ss');
+  var minutes = Math.round((Date.parse(local.replace(' ', 'T') + 'Z') - Date.parse(utc.replace(' ', 'T') + 'Z')) / 60000);
+  var sign = minutes < 0 ? '-' : '+';
+  var abs = Math.abs(minutes);
+  var hours = Math.floor(abs / 60);
+  var mins = abs % 60;
+  return sign + (hours < 10 ? '0' : '') + hours + ':' + (mins < 10 ? '0' : '') + mins;
 }
 
 function asText(value) {

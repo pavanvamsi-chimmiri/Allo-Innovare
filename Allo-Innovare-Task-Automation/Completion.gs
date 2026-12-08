@@ -144,12 +144,12 @@ function processTaskCompletion(taskIdOrRow, input) {
       return written;
     }
     entry.completionId = written.completionId;
+    cancelPendingEscalation(task.taskId, task.cycle);
     var advanced = generateNextCycle(task, entry);
     if (!advanced.ok) {
       logError('generateNextCycle', advanced.reason || 'The cycle was logged but could not advance.');
       return { ok: false, errors: [advanced.reason || 'The completion was logged but the next cycle could not be prepared.'], completionId: written.completionId };
     }
-    cancelPendingEscalation(task.taskId, task.cycle);
     try {
       updateEmployeeView();
     } catch (viewError) {

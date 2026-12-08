@@ -4,6 +4,16 @@
  * running setup more than once does not stack duplicate triggers.
  */
 
+function pauseAutomationTriggers() {
+  if (typeof ScriptApp === 'undefined' || !ScriptApp.getProjectTriggers) return;
+  var existing = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < existing.length; i++) {
+    if (TRIGGER_HANDLERS.indexOf(existing[i].getHandlerFunction()) !== -1) {
+      ScriptApp.deleteTrigger(existing[i]);
+    }
+  }
+}
+
 function setupTriggers() {
   var existing = ScriptApp.getProjectTriggers();
   for (var i = 0; i < existing.length; i++) {

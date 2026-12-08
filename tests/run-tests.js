@@ -86,6 +86,15 @@ try {
     console.error('\nRecent log lines:\n' + logs.slice(-40).join('\n'));
     process.exit(1);
   }
+  const serial = context.toDate(46357.7083333333);
+  if (context.formatMinute(serial) !== '2026-12-01 17:00') {
+    console.error('Sheets serial parsed as ' + context.formatMinute(serial));
+    process.exit(1);
+  }
+  if (context.zonedTimestamp(serial).indexOf('+05:30') === -1) {
+    console.error('Clock stamp was ' + context.zonedTimestamp(serial));
+    process.exit(1);
+  }
   console.log('\n' + results.length + ' assignment tests passed.');
   console.log(context.testOneTimeStaysCompleted());
   const outbox = context.TEST_MAIL_OUTBOX();
