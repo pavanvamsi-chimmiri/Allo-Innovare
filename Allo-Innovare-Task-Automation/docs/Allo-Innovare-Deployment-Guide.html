@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Allo Innovare — Deployment Guide</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 16mm 16mm 16mm;
+    @top-left {
+      content: "Allo Innovare  —  Deployment Guide";
+      font-family: "Liberation Sans", "Noto Sans", sans-serif;
+      font-size: 9pt;
+      color: #3d5c4e;
+    }
+    @top-right {
+      content: "AI-TA-DG-001";
+      font-family: "Liberation Sans", "Noto Sans", sans-serif;
+      font-size: 9pt;
+      color: #3d5c4e;
+    }
+    @bottom-right {
+      content: counter(page);
+      font-family: "Liberation Sans", "Noto Sans", sans-serif;
+      font-size: 9pt;
+      color: #1c2421;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: #1c2421;
+    font-family: "Liberation Sans", "Noto Sans", sans-serif;
+    font-size: 11pt;
+    line-height: 1.45;
+    background: #fff;
+  }
+
+  .titleblock {
+    border-top: 3.5pt solid #1f6b4a;
+    padding-top: 6mm;
+    margin: 0 0 6mm 0;
+  }
+  .titleblock .org {
+    margin: 0;
+    font-size: 11pt;
+    color: #1f6b4a;
+    font-weight: 700;
+  }
+  .titleblock h1 {
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 1.5mm 0 2mm 0;
+    color: #1c2421;
+  }
+  .titleblock .subtitle {
+    margin: 0 0 4mm 0;
+    font-size: 11pt;
+    color: #24312b;
+  }
+  .facts {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+    font-size: 10pt;
+  }
+  .facts td {
+    border: none;
+    border-top: 0.4pt solid #c5d5cc;
+    background: transparent;
+    padding: 1.6mm 3mm 1.6mm 0;
+    vertical-align: top;
+  }
+  .facts td.label {
+    width: 28mm;
+    color: #1f6b4a;
+    font-weight: 700;
+  }
+
+  h2 {
+    font-weight: 700;
+    font-size: 13.5pt;
+    color: #1f6b4a;
+    margin: 7mm 0 2.5mm 0;
+    page-break-after: avoid;
+    line-height: 1.25;
+  }
+  h3 {
+    font-weight: 700;
+    font-size: 11.5pt;
+    color: #1f6b4a;
+    margin: 5mm 0 2mm 0;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 3mm 0; orphans: 3; widows: 3; }
+  strong { font-weight: 700; }
+  a { color: #1f6b4a; text-decoration: none; }
+
+  ol.steps, ul.plain {
+    margin: 0 0 3.5mm 0;
+    padding-left: 6mm;
+  }
+  ol.steps li, ul.plain li { margin: 0 0 1.4mm 0; }
+  ol.steps li::marker {
+    color: #1f6b4a;
+    font-weight: 700;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2mm 0 4mm 0;
+    page-break-inside: avoid;
+    font-size: 10pt;
+  }
+  th {
+    font-family: "Liberation Sans", "Noto Sans", sans-serif;
+    font-weight: 700;
+    font-size: 10pt;
+    text-align: left;
+    background: #1f6b4a;
+    color: #f4faf6;
+    padding: 2mm 2.4mm;
+  }
+  td {
+    padding: 1.8mm 2.4mm;
+    border-bottom: 0.3pt solid #d5dbe2;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #f3f7f4; }
+  table.facts { margin: 0; font-size: 10.5pt; page-break-inside: avoid; }
+  table.facts td {
+    border: none;
+    border-top: 0.4pt solid #c5d5cc;
+    background: #fff;
+    padding: 1.6mm 3mm 1.6mm 0;
+  }
+  table.facts td.label {
+    width: 32mm;
+    color: #1f6b4a;
+    font-weight: 700;
+    background: #fff;
+  }
+  td code, p code, li code {
+    font-family: "Liberation Mono", monospace;
+    font-size: 9.5pt;
+    background: #eef4f0;
+    padding: 0 0.6mm;
+  }
+
+  pre {
+    font-family: "Liberation Mono", monospace;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    background: #f3f7f4;
+    border-left: 2.5pt solid #1f6b4a;
+    padding: 3mm 4mm;
+    margin: 2mm 0 4mm 0;
+    page-break-inside: avoid;
+    white-space: pre-wrap;
+  }
+
+  .lede {
+    font-size: 12pt;
+    line-height: 1.4;
+    margin-bottom: 4mm;
+  }
+  .note {
+    border-left: 2.5pt solid #1f6b4a;
+    background: #f3f7f4;
+    padding: 3mm 4mm;
+    margin: 0 0 4mm 0;
+    page-break-inside: avoid;
+  }
+  .note p:last-child { margin-bottom: 0; }
+
+  .toc {
+    margin: 2mm 0 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .toc li {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    border-bottom: 0.3pt dotted #c5ced6;
+    padding: 1.6mm 0;
+    font-size: 10.5pt;
+  }
+  .toc .num {
+    color: #1f6b4a;
+    font-variant-numeric: tabular-nums;
+    margin-right: 3mm;
+  }
+
+  .file-list {
+    columns: 2;
+    column-gap: 8mm;
+    margin: 2mm 0 4mm 0;
+    padding-left: 6mm;
+  }
+  .file-list li { break-inside: avoid; margin-bottom: 1mm; }
+  .file-list code { background: transparent; padding: 0; }
+
+  .keep { page-break-inside: avoid; }
+
+  .print-hint {
+    font-size: 10pt;
+    color: #3d5c4e;
+    background: #f3f7f4;
+    border: 0.4pt solid #c5d5cc;
+    padding: 2.5mm 3mm;
+    margin: 0 0 6mm 0;
+  }
+  @media print { .print-hint { display: none; } }
+</style>
+</head>
+<body>
+
+<p class="print-hint">To save a PDF, open this file in a browser, choose Print, and pick Save as PDF. The pages are already A4.</p>
+
+<section class="titleblock">
+  <p class="org">Allo Innovare · Founder's Office</p>
+  <h1>Deployment guide</h1>
+  <p class="subtitle">How to install the recurring-task sheet. Google Sheets holds the record. Google Apps Script runs the alerts, acknowledgements, and leadership escalation.</p>
+  <table class="facts">
+    <tr><td class="label">Document</td><td>AI-TA-DG-001, revision 1.0</td></tr>
+    <tr><td class="label">System</td><td>Google Sheets and Apps Script</td></tr>
+    <tr><td class="label">Time zone</td><td>Asia/Kolkata (IST)</td></tr>
+    <tr><td class="label">Status</td><td>Issued for installation</td></tr>
+  </table>
+</section>
+
+<h2>Purpose</h2>
+<p class="lede">This project does not create a Google spreadsheet on its own. The steps below install it into a blank spreadsheet in a Google account you control. Nothing in this repository has been authorized against a live sheet.</p>
+<p>Plan on doing the first run as the spreadsheet owner. Triggers run as the person who installs them, and that person must be able to edit protected columns.</p>
+
+<div class="note">
+  <p>This is the original deployment document for the Allo Innovare task automation prototype. The procedure matches the source in <code>DEPLOYMENT_GUIDE.md</code>. Follow it in order. Leave Notification Mode on <code>TEST</code> until a live message is intentional.</p>
+</div>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li><span><span class="num">01</span>Create a blank Google Spreadsheet</span></li>
+  <li><span><span class="num">02</span>Open the Apps Script editor</span></li>
+  <li><span><span class="num">03</span>Add the source files</span></li>
+  <li><span><span class="num">04</span>Configure the organization email addresses</span></li>
+  <li><span><span class="num">05</span>Configure the time zone</span></li>
+  <li><span><span class="num">06</span>Run setupSpreadsheet()</span></li>
+  <li><span><span class="num">07</span>Authorize Google permissions</span></li>
+  <li><span><span class="num">08</span>Generate the required sheets</span></li>
+  <li><span><span class="num">09</span>Insert dummy tasks</span></li>
+  <li><span><span class="num">10</span>Install automation triggers</span></li>
+  <li><span><span class="num">11</span>Test manager email notifications</span></li>
+  <li><span><span class="num">12</span>Test leadership escalation</span></li>
+  <li><span><span class="num">13</span>Share the spreadsheet</span></li>
+  <li><span><span class="num">14</span>Access and go-live checklist</span></li>
+  <li><span><span class="num">A</span>Optional clasp workflow</span></li>
+  <li><span><span class="num">B</span>What to do if setup fails</span></li>
+  <li><span><span class="num">C</span>Local check before you deploy</span></li>
+</ol>
+
+<h2>1. Create a blank Google Spreadsheet</h2>
+<ol class="steps">
+  <li>Open <a href="https://sheets.google.com">Google Sheets</a> (sheets.google.com) while signed in as the owner account.</li>
+  <li>Create a blank spreadsheet.</li>
+  <li>Name it <strong>Allo Innovare – Task Automation</strong>.</li>
+</ol>
+<p>Leave the default sheet empty. <code>setupSpreadsheet</code> removes an unused <code>Sheet1</code> after it has created the working sheets.</p>
+
+<h2>2. Open the Apps Script editor</h2>
+<p>In the spreadsheet: <strong>Extensions → Apps Script</strong>.</p>
+<p>The project must stay bound to this spreadsheet. Do not create a standalone script. A standalone script has no active spreadsheet, and <code>setupSpreadsheet</code> will stop with that error.</p>
+
+<h2>3. Add the source files</h2>
+<p>In the Apps Script editor, remove the sample contents of the default <code>Code.gs</code> file.</p>
+<p>For each file below, create a script file with the same name (without <code>.gs</code>) and paste the full contents. <code>appsscript.json</code> is the manifest: open the gear icon, show the manifest, and replace the generated file.</p>
+<p>Paste these files from <code>Allo-Innovare-Task-Automation/</code>:</p>
+<ol class="file-list">
+  <li><code>Code.gs</code></li>
+  <li><code>Config.gs</code></li>
+  <li><code>Setup.gs</code></li>
+  <li><code>TaskEngine.gs</code></li>
+  <li><code>Completion.gs</code></li>
+  <li><code>Notifications.gs</code></li>
+  <li><code>Escalation.gs</code></li>
+  <li><code>Dashboard.gs</code></li>
+  <li><code>Triggers.gs</code></li>
+  <li><code>Testing.gs</code></li>
+  <li><code>appsscript.json</code></li>
+</ol>
+<p>Do not upload <code>tests/</code>, the README files, or <code>.clasp.json.example</code>. Those are for local checks and for the optional command-line install.</p>
+<p>Save the project.</p>
+
+<h2>4. Configure the organization email addresses</h2>
+<p>You can do this after setup, and you should do it before switching to LIVE.</p>
+<p>On the <strong>Configuration</strong> sheet, column B:</p>
+<ul class="plain">
+  <li><strong>Manager Email</strong> — the manager inbox</li>
+  <li><strong>Leadership Email</strong> — the leadership inbox</li>
+</ul>
+<p>The installed values are <code>manager@example.com</code> and <code>leadership@example.com</code>. They are placeholders. No real address is written in the script. LIVE mode refuses to send to a blank address or an <code>@example.com</code> address and records <code>SKIPPED_PLACEHOLDER</code> instead.</p>
+<p>Leave <strong>Notification Mode</strong> as <code>TEST</code> until you have sent yourself a test message on purpose.</p>
+
+<h2>5. Configure the time zone</h2>
+<p>The manifest and the default configuration use <code>Asia/Kolkata</code>, which is the same zone as Asia/Calcutta (IST, UTC+5:30).</p>
+<p>If the team works in another zone, set <strong>Time Zone</strong> on the Configuration sheet to an IANA name such as <code>Asia/Kolkata</code> before you run setup, or run setup and then set the spreadsheet time zone in <strong>File → Settings</strong> while the task rows are still disposable.</p>
+<p>Setup applies the configured zone only when Employee Tasks has no task rows yet. It will not silently rewrite the zone after due dates exist, because Google Sheets would display the existing instants differently. The System Log records a warning if the two zones disagree.</p>
+<p>The daily trigger runs at 06:00 in the spreadsheet time zone.</p>
+
+<h2>6. Run setupSpreadsheet()</h2>
+<p>In the Apps Script editor:</p>
+<ol class="steps">
+  <li>Choose the function <code>setupSpreadsheet</code>.</li>
+  <li>Click <strong>Run</strong>.</li>
+</ol>
+<p>The first run opens the authorization dialog. Continue to step 7. After you approve, the run creates the sheets, headers, dropdowns, colours, protections, dummy tasks, dashboard, charts, and triggers.</p>
+<p>If trigger creation is refused because authorization is still incomplete, the sheets are still built. The function's return text says to run <code>setupTriggers</code> after approval. Do that once from the same function dropdown.</p>
+<p>Running <code>setupSpreadsheet</code> again repairs headers, missing dummy tasks, validation, formatting, protections, and triggers. It does not duplicate the four dummy tasks or the three triggers, and it does not delete completion history.</p>
+
+<h2>7. Authorize Google permissions</h2>
+<p>The consent screen comes from <code>appsscript.json</code>. Approve these:</p>
+<table>
+  <thead>
+    <tr><th>Permission</th><th>Why</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>See and edit the spreadsheets this script is installed on</td><td>Read and write the bound spreadsheet only</td></tr>
+    <tr><td>Send email as you</td><td>MailApp, used only when Notification Mode is LIVE</td></tr>
+    <tr><td>Allow the script to manage triggers</td><td>Hourly job, daily job, and the edit handler</td></tr>
+    <tr><td>Display menus and prompts</td><td>The Allo Innovare menu</td></tr>
+    <tr><td>See your email address</td><td>Store who completed a cycle or acknowledged an alert</td></tr>
+  </tbody>
+</table>
+<p>Google may show the app as unverified because it is a private script. The owner account can continue with Advanced → Go to the project, then allow. That is a Google account warning, not a sign that the script failed.</p>
+
+<h2>8. Generate the required sheets</h2>
+<p><code>setupSpreadsheet</code> creates, in order:</p>
+<ol class="steps">
+  <li>Employee Tasks</li>
+  <li>Task Master</li>
+  <li>Completion Log</li>
+  <li>Manager Dashboard</li>
+  <li>Manager Review</li>
+  <li>Configuration</li>
+  <li>Notification Log</li>
+  <li>System Log</li>
+  <li>Test Results</li>
+</ol>
+<p>Reload the spreadsheet if the tabs do not appear immediately. The first sheet should be Employee Tasks.</p>
+
+<h2>9. Insert dummy tasks</h2>
+<p>Setup inserts the four assignment tasks if their IDs are not already present:</p>
+<table>
+  <thead>
+    <tr><th>ID</th><th>Task</th><th>Employee</th><th>Frequency</th><th>Ticket</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>TSK-001</td><td>Daily Operations Update</td><td>Employee A</td><td>Daily</td><td>No</td></tr>
+    <tr><td>TSK-002</td><td>Portal Task A</td><td>Employee B</td><td>Every 7 days</td><td>Yes</td></tr>
+    <tr><td>TSK-003</td><td>Portal Task B</td><td>Employee C</td><td>Every 15 days</td><td>Yes</td></tr>
+    <tr><td>TSK-004</td><td>Portal Task C</td><td>Employee D</td><td>Every 30 days</td><td>Yes</td></tr>
+  </tbody>
+</table>
+<p>Each current cycle is due today at 17:00 in the configured zone. Add further tasks on Task Master. Leave Task ID blank to let the daily job assign the next ID.</p>
+
+<h2>10. Install automation triggers</h2>
+<p>Setup installs these handlers. Running it again deletes those three handlers first, then creates one of each.</p>
+<table>
+  <thead>
+    <tr><th>Handler</th><th>Schedule</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>runHourlyAutomation</code></td><td>Every hour</td></tr>
+    <tr><td><code>runDailyAutomation</code></td><td>Every day at 06:00 in the spreadsheet time zone</td></tr>
+    <tr><td><code>handleEdit</code></td><td>On edit, for this spreadsheet</td></tr>
+  </tbody>
+</table>
+<p>Confirm them in the Apps Script editor under <strong>Triggers</strong> (the clock icon). You should see three, not six, after a second setup.</p>
+<p>The hourly pass processes any row left in Completed, repairs a cycle that was logged but not advanced, marks overdue tasks, sends due manager alerts, flags acknowledgement SLA breaches, sends due leadership escalations, and refreshes the dashboard.</p>
+<p>The daily pass also syncs new master rows and runs the audit.</p>
+
+<h2>11. Test manager email notifications</h2>
+<p>Keep Notification Mode on <code>TEST</code> for this check.</p>
+<ol class="steps">
+  <li>Reload the sheet so the <strong>Allo Innovare</strong> menu appears.</li>
+  <li>Choose <strong>Demonstration → Show same-day manager alert (test mode)</strong>.</li>
+</ol>
+<p>That action moves the daily task's due time two hours into the past, clears any earlier alert for the current cycle, and runs the hourly pass. Open <strong>Notification Log</strong>. You should see one new <code>MANAGER_ALERT</code> row for that cycle, with the subject <strong>[ALERT] Pending Task – Allo Innovare</strong>. Open <strong>Manager Review</strong> and confirm a Pending Review row. Your real inbox should be empty, because TEST mode does not send.</p>
+<p>To send one real message later:</p>
+<ol class="steps">
+  <li>Put your own address in Manager Email.</li>
+  <li>Set Notification Mode to <code>LIVE</code>.</li>
+  <li>Run the same demonstration only if you intend to receive the message. The demonstration refuses to run unless the mode is TEST, so for a live send use <strong>Automation → Run hourly automation now</strong> after you have backdated a due time yourself, or temporarily set Notification Mode, run the hourly function from the editor, and set the mode back.</li>
+</ol>
+<p>Set the mode back to <code>TEST</code> when you are finished experimenting.</p>
+
+<h2>12. Test leadership escalation</h2>
+<p>With Notification Mode still <code>TEST</code>:</p>
+<p><strong>Demonstration → Show leadership escalation (test mode)</strong></p>
+<p>The 30-day task's due time is moved 25 hours into the past and the hourly pass runs. Notification Log should contain one <code>LEADERSHIP_ESCALATION</code> row for that cycle. The review status becomes Escalated. No live email is sent.</p>
+<p>The full timing story, including a completion that cancels escalation, is Test 7 in <code>TEST_CASES.md</code>. Run all eight tests from the Demonstration menu before you treat the sheet as live. That run resets the demo rows.</p>
+
+<h2>13. Share the spreadsheet</h2>
+<p>Share from the spreadsheet's Share button.</p>
+<table>
+  <thead>
+    <tr><th>Person</th><th>Access</th><th>How they work</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Owner (the account that ran setup)</td><td>Owner</td><td>Installs triggers, edits configuration, can edit protected cells</td></tr>
+    <tr><td>Employees</td><td>Editor</td><td>Use Employee Tasks only. Yellow cells accept typing. Protected columns do not.</td></tr>
+    <tr><td>Manager</td><td>Editor</td><td>Uses Manager Dashboard and Manager Review</td></tr>
+    <tr><td>Leadership</td><td>Viewer, unless they also review alerts</td><td>Reads the dashboard</td></tr>
+  </tbody>
+</table>
+<p>Tell employees: select your name in row 2, fill Ticket ID only when the task requires one, type the update or WhatsApp reference, and set Task Status to Completed. They do not edit Task Master, Completion Log, or Configuration.</p>
+<p>The manager sets the review status and comment on Manager Review. That does not complete the employee's task.</p>
+
+<h2>14. Access and go-live checklist</h2>
+<p>Before real operation:</p>
+<ol class="steps">
+  <li>Replace both placeholder email addresses.</li>
+  <li>Confirm the time zone.</li>
+  <li>Confirm the cutoff, the 15-minute alert delay, the 4 business-hour acknowledgement SLA, and the 24-hour leadership SLA. Change the numbers in Configuration if the team wants different ones. No script edit is required.</li>
+  <li>Run the eight tests while mode is TEST, and read Test Results.</li>
+  <li>Send one LIVE manager alert to an address you control, then consider the copy.</li>
+  <li>Set Notification Mode to <code>LIVE</code>.</li>
+  <li>Set Allow Test Reset to <code>FALSE</code> so the demonstration menu cannot wipe history.</li>
+  <li>Leave Notifications Enabled as <code>TRUE</code>.</li>
+  <li>Confirm the Triggers page still shows three handlers owned by the spreadsheet owner.</li>
+</ol>
+<p><code>runFullSystemAudit</code>, from <strong>Automation → Run full system audit</strong>, should start with <code>Audit OK</code> once triggers, formatting, charts, and configuration are in place. In LIVE mode the audit also reports placeholder inboxes as issues.</p>
+
+<h2>A. Optional clasp workflow</h2>
+<p><a href="https://github.com/google/clasp">clasp</a> (github.com/google/clasp) can push these files if you prefer the command line. This repository does not contain a logged-in clasp session.</p>
+<pre>npm install -g @google/clasp
+clasp login</pre>
+<p>Create the bound script once in the browser (steps 1–2). Copy the Script ID from <strong>Project Settings</strong>.</p>
+<pre>cd Allo-Innovare-Task-Automation
+cp .clasp.json.example .clasp.json</pre>
+<p>Edit <code>.clasp.json</code> and replace <code>PASTE_YOUR_SCRIPT_ID</code>. <code>.clasp.json</code> is local and should not be committed with a real ID.</p>
+<pre>clasp push</pre>
+<p>Then, in the browser, run <code>setupSpreadsheet</code> once so the authorization dialog and the sheet build happen in the owner's account. <code>clasp push</code> updates code. It does not grant consent and it does not run setup for you.</p>
+<p>Pull later with <code>clasp pull</code> only if you have edited in the browser and want those edits locally. Prefer editing in this folder and pushing, so the local tests stay the source of the code.</p>
+
+<h2>B. What to do if setup fails</h2>
+<table>
+  <thead>
+    <tr><th>Symptom</th><th>What to do</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>“No active spreadsheet”</td><td>Open the script from Extensions → Apps Script on the sheet, not as a standalone project.</td></tr>
+    <tr><td>Authorization error on the first run</td><td>Run <code>setupSpreadsheet</code> again after allowing the permissions. Then run <code>setupTriggers</code> if the return text says triggers were not installed.</td></tr>
+    <tr><td>Menu is missing</td><td>Reload the spreadsheet. <code>onOpen</code> builds the menu.</td></tr>
+    <tr><td>Employees cannot edit Ticket ID</td><td>They need Editor access. Ticket ID, the proof column, and Task Status are the unprotected input cells.</td></tr>
+    <tr><td>System columns do not update</td><td>The triggers must be owned by an account that can edit the protections. Reinstall them as the owner with <strong>Install or repair triggers</strong>.</td></tr>
+    <tr><td>Emails are missing</td><td>Read Notification Log and System Log. TEST mode stores mail in the log. LIVE mode skips placeholder addresses.</td></tr>
+    <tr><td>Duplicate triggers</td><td>Run <code>setupTriggers</code> once. It deletes the project's three handlers and creates them again.</td></tr>
+  </tbody>
+</table>
+
+<h2>C. Local check before you deploy</h2>
+<p>From the repository root:</p>
+<pre>npm test</pre>
+<p>That runs all eight assignment tests without Google. It is the check to use after any script change, before <code>clasp push</code> or a paste into the editor.</p>
+
+</body>
+</html>
