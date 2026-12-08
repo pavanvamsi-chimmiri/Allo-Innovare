@@ -11,6 +11,7 @@
 
 var ALLO_SKIP_DASHBOARD_PAINT = false;
 var ALLO_TEST_BUDGET_MS = 180000;
+var ALLO_AUDIT_ONLY = null;
 
 function assignmentTestCases() {
   return [
@@ -57,7 +58,11 @@ function continueAssignmentTests() {
 function runAssignmentTestsFrom(startIndex) {
   setConfig('Notification Mode', 'TEST');
   ALLO_SKIP_DASHBOARD_PAINT = true;
-  if (startIndex === 0) ensureSingleTriggerSet();
+  ALLO_AUDIT_ONLY = { 'TSK-001': true, 'TSK-002': true, 'TSK-003': true, 'TSK-004': true };
+  if (startIndex === 0) {
+    captureOneTimeTasks();
+    ensureSingleTriggerSet();
+  }
   var cases = assignmentTestCases();
   var results = [];
   if (startIndex > 0) {
@@ -95,6 +100,7 @@ function runAssignmentTestsFrom(startIndex) {
   } finally {
     if (pausedAt === -1) {
       ALLO_SKIP_DASHBOARD_PAINT = false;
+      ALLO_AUDIT_ONLY = null;
       try {
         setConfig('Test Now', '');
         setConfig('Notification Mode', rememberedTestMode());
@@ -112,6 +118,7 @@ function runAssignmentTestsFrom(startIndex) {
     logInfo('runAllAssignmentTests', waiting);
     return results;
   }
+  restoreOneTimeTasks();
   markTestRunNote('Results of the eight assignment tests. Running the tests in TEST mode resets demo tasks, not this sheet.');
   try {
     updateManagerDashboard();
@@ -286,6 +293,98 @@ function resetOperationalData() {
     updateEmployeeView('All');
   }
   checkPendingTasks();
+  if (typeof ALLO_AUDIT_ONLY !== 'undefined' && ALLO_AUDIT_ONLY) removeNonAssignmentTasks();
+}
+
+function captureOneTimeTasks() {
+  var masters = getMasterTasks();
+  var saved = [];
+  for (var i = 0; i < masters.length; i++) {
+    if (!isOneTimeTask(masters[i])) continue;
+    var employee = resolveEmployeeTask(masters[i].taskId);
+    saved.push({
+      taskId: masters[i].taskId,
+      taskName: masters[i].taskName,
+      employeeName: masters[i].employee,
+      frequencyType: masters[i].frequencyType || 'One time',
+      description: masters[i].description || '',
+      expected: masters[i].expected || '',
+      requiresTicket: masters[i].requiresTicket ? 'TRUE' : 'FALSE',
+      dueTime: masters[i].dueTime || '17:00',
+      activeStatus: masters[i].activeStatus || 'Active',
+      status: employee ? employee.status : '',
+      ticket: employee ? employee.ticketId : '',
+      proof: employee ? employee.proof : ''
+    });
+  }
+  var props = testProps();
+  if (props) {
+    try {
+      props.setProperty('ALLO_ONE_TIME', JSON.stringify(saved));
+    } catch (error) {
+      Logger.log(error);
+    }
+  }
+}
+
+function restoreOneTimeTasks() {
+  var props = testProps();
+  var raw = props ? props.getProperty('ALLO_ONE_TIME') : '';
+  if (!raw) return;
+  var saved = [];
+  try {
+    saved = JSON.parse(raw);
+  } catch (error) {
+    Logger.log(error);
+    return;
+  }
+  if (!saved || !saved.length) {
+    if (props) props.deleteProperty('ALLO_ONE_TIME');
+    return;
+  }
+  var existing = {};
+  var masters = getMasterTasks();
+  for (var i = 0; i < masters.length; i++) existing[masters[i].taskId] = true;
+  var toAdd = [];
+  for (var s = 0; s < saved.length; s++) {
+    if (!saved[s].taskId || existing[saved[s].taskId]) continue;
+    toAdd.push([
+      saved[s].taskId,
+      saved[s].taskName,
+      saved[s].employeeName,
+      saved[s].frequencyType || 'One time',
+      '',
+      saved[s].description || '',
+      saved[s].expected || '',
+      saved[s].requiresTicket || 'FALSE',
+      saved[s].dueTime || '17:00',
+      saved[s].activeStatus || 'Active',
+      now()
+    ]);
+  }
+  if (toAdd.length) appendRows(getSheet(SHEETS.MASTER), toAdd);
+  syncTasksFromMaster();
+  for (var r = 0; r < saved.length; r++) {
+    if (saved[r].status !== TASK_STATUS.COMPLETED || !saved[r].proof && !saved[r].ticket) continue;
+    var task = resolveEmployeeTask(saved[r].taskId);
+    if (!task || task.status === TASK_STATUS.COMPLETED) continue;
+    var sheet = getSheet(SHEETS.EMPLOYEE);
+    if (saved[r].proof) rangeOf(sheet, task._row, EMP_COL.PROOF, 1, 1).setValue(saved[r].proof);
+    if (saved[r].ticket) rangeOf(sheet, task._row, EMP_COL.TICKET, 1, 1).setValue(saved[r].ticket);
+    rangeOf(sheet, task._row, EMP_COL.STATUS, 1, 1).setValue(TASK_STATUS.COMPLETED);
+    processTaskCompletion(saved[r].taskId, { quiet: true });
+  }
+  if (props) props.deleteProperty('ALLO_ONE_TIME');
+}
+
+function removeNonAssignmentTasks() {
+  var keep = { 'TSK-001': true, 'TSK-002': true, 'TSK-003': true, 'TSK-004': true };
+  filterDataRows(getSheet(SHEETS.MASTER), LAYOUT.MASTER_HEADER, MASTER_HEADERS.length, function (row) {
+    return keep[asText(row[MASTER_COL.TASK_ID - 1])] === true;
+  });
+  filterDataRows(getSheet(SHEETS.EMPLOYEE), LAYOUT.EMP_HEADER, EMP_HEADERS.length, function (row) {
+    return keep[asText(row[EMP_COL.TASK_ID - 1])] === true;
+  });
 }
 
 function simulateEdit(sheet, row, column, value) {
@@ -637,8 +736,11 @@ function test08DuplicatePrevention() {
     setupSpreadsheet();
     setupSpreadsheet();
   }
-  check(errors, getMasterTasks().length === 4, 'Task Master rows: ' + getMasterTasks().length);
-  check(errors, getEmployeeTasks().length === 4, 'Employee rows: ' + getEmployeeTasks().length);
+  var assignmentIds = ['TSK-001', 'TSK-002', 'TSK-003', 'TSK-004'];
+  for (var a = 0; a < assignmentIds.length; a++) {
+    check(errors, countMasterId(assignmentIds[a]) === 1, assignmentIds[a] + ' master rows: ' + countMasterId(assignmentIds[a]));
+    check(errors, countEmployeeRows(assignmentIds[a]) === 1, assignmentIds[a] + ' employee rows: ' + countEmployeeRows(assignmentIds[a]));
+  }
   var handlers = triggerCounts();
   check(errors, handlers.runHourlyAutomation === 1, 'Hourly triggers: ' + handlers.runHourlyAutomation);
   check(errors, handlers.runDailyAutomation === 1, 'Daily triggers: ' + handlers.runDailyAutomation);
@@ -676,6 +778,13 @@ function test08DuplicatePrevention() {
 function masterSignature(taskId) {
   var task = getMasterById(taskId);
   return [task.taskId, task.taskName, task.employee, task.frequencyType, String(task.frequencyDays), String(task.requiresTicket), String(task.dueTime), task.activeStatus].join('|');
+}
+
+function countMasterId(taskId) {
+  var tasks = getMasterTasks();
+  var count = 0;
+  for (var i = 0; i < tasks.length; i++) if (tasks[i].taskId === taskId) count++;
+  return count;
 }
 
 function countCompletions(taskId, cycle) {

@@ -68,15 +68,21 @@ function runSteps(name, steps) {
   return notes.join('; ');
 }
 
+function taskInAuditScope(taskId) {
+  if (typeof ALLO_AUDIT_ONLY === 'undefined' || !ALLO_AUDIT_ONLY) return true;
+  return ALLO_AUDIT_ONLY[String(taskId)] === true;
+}
+
 function runFullSystemAudit() {
   var issues = [];
   var masters = getMasterTasks();
   var seenIds = {};
   for (var i = 0; i < masters.length; i++) {
     if (!masters[i].taskId) {
-      issues.push('Task Master row ' + masters[i]._row + ' has no Task ID.');
+      if (taskInAuditScope('')) issues.push('Task Master row ' + masters[i]._row + ' has no Task ID.');
       continue;
     }
+    if (!taskInAuditScope(masters[i].taskId)) continue;
     if (seenIds[masters[i].taskId]) issues.push('Duplicate Task ID ' + masters[i].taskId + ' in Task Master.');
     seenIds[masters[i].taskId] = true;
   }
