@@ -407,6 +407,7 @@ var ScriptApp = {
           everyHours: function (hours) { spec.everyHours = hours; return builder; },
           everyDays: function (days) { spec.everyDays = days; return builder; },
           atHour: function (hour) { spec.atHour = hour; return builder; },
+          after: function (ms) { spec.after = ms; return builder; },
           create: function () { _triggers.push(spec); return { _id: spec.id, _spec: spec, getHandlerFunction: function () { return spec.handler; } }; }
         };
         return builder;
