@@ -468,7 +468,7 @@ function test08DuplicatePrevention() {
   var extra = generateNextCycle(current);
   check(errors, extra.ok === false, 'generateNextCycle created a cycle without a new completion.');
   check(errors, resolveEmployeeTask('TSK-002').cycle === 2, 'Cycle changed after the refused advance.');
-  var forced = processTaskCompletion('TSK-002', { force: true });
+  var forced = processTaskCompletion('TSK-002', { force: true, quiet: true });
   check(errors, forced.ok === false, 'Cycle 2 completed without a ticket.');
   check(errors, countEmployeeRows('TSK-002') === 1, 'Duplicate employee rows: ' + countEmployeeRows('TSK-002'));
 

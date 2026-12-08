@@ -115,7 +115,7 @@ function processTaskCompletion(taskIdOrRow, input) {
     };
     var validation = validateCompletion(task, payload);
     if (!validation.ok) {
-      revertFailedCompletion(task, validation.errors);
+      revertFailedCompletion(task, validation.errors, explicit.quiet === true);
       return validation;
     }
 
@@ -139,7 +139,7 @@ function processTaskCompletion(taskIdOrRow, input) {
     };
     var written = writeCompletionLog(entry);
     if (!written.ok) {
-      revertFailedCompletion(task, written.errors || ['Duplicate completion.']);
+      revertFailedCompletion(task, written.errors || ['Duplicate completion.'], explicit.quiet === true);
       return written;
     }
     entry.completionId = written.completionId;
@@ -173,14 +173,16 @@ function processTaskCompletion(taskIdOrRow, input) {
   });
 }
 
-function revertFailedCompletion(task, errors) {
+function revertFailedCompletion(task, errors, quiet) {
   var sheet = getSheet(SHEETS.EMPLOYEE);
   var desired = task.due && now().getTime() > task.due.getTime() ? TASK_STATUS.OVERDUE : TASK_STATUS.PENDING;
-  rangeOf(sheet, task._row, EMP_COL.STATUS, 1, 1).setValue(desired);
-  rangeOf(sheet, task._row, EMP_COL.STATUS, 1, 1).setNote(errors.join('\n'));
+  var cell = rangeOf(sheet, task._row, EMP_COL.STATUS, 1, 1);
+  cell.setValue(desired);
+  if (quiet) cell.clearNote();
+  else cell.setNote(errors.join('\n'));
   var paint = statusColor(desired);
-  rangeOf(sheet, task._row, EMP_COL.STATUS, 1, 1).setBackground(paint.bg).setFontColor(paint.font);
-  toast(errors[0]);
+  cell.setBackground(paint.bg).setFontColor(paint.font);
+  if (!quiet) toast(errors[0]);
   logWarn('validateCompletion', task.taskId + ': ' + errors.join(' '));
 }
 

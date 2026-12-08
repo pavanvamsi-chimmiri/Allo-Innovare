@@ -21,6 +21,12 @@ function removeSheetFilter(sheet) {
 }
 
 function setupSpreadsheet() {
+  // A full rebuild rewrites every sheet. During the eight tests that work
+  // already exists, and doing it twice pushes Apps Script past its time limit
+  // before Test 8 can be recorded.
+  if (typeof ALLO_SKIP_DASHBOARD_PAINT !== 'undefined' && ALLO_SKIP_DASHBOARD_PAINT) {
+    return repairInstalledSpreadsheet();
+  }
   var triggerMessage = '';
   var result = withLock(function () {
     createSheets();
@@ -31,12 +37,9 @@ function setupSpreadsheet() {
     ensureSpreadsheetTimeZone();
     insertDummyData();
     setupConditionalFormatting();
-    var fastTestRun = typeof ALLO_SKIP_DASHBOARD_PAINT !== 'undefined' && ALLO_SKIP_DASHBOARD_PAINT;
-    if (!fastTestRun) {
-      setupDataValidation();
-      setupProtections();
-      setupDashboard();
-    }
+    setupDataValidation();
+    setupProtections();
+    setupDashboard();
     updateEmployeeView('All');
     try {
       setupTriggers();
@@ -46,6 +49,31 @@ function setupSpreadsheet() {
     }
     logInfo('setupSpreadsheet', 'Setup finished. Version ' + ALLO_VERSION);
     return 'Setup complete. Reload the spreadsheet to see the Allo Innovare menu.';
+  });
+  if (triggerMessage) {
+    return result + ' Trigger installation still needs authorization: ' + triggerMessage + ' Run setupTriggers() from the editor after approving permissions.';
+  }
+  return result;
+}
+
+function repairInstalledSpreadsheet() {
+  var triggerMessage = '';
+  var result = withLock(function () {
+    ensureDefaultConfig();
+    clearConfigCache();
+    insertDummyData();
+    var employeeRules = getSheet(SHEETS.EMPLOYEE).getConditionalFormatRules();
+    if (!employeeRules || employeeRules.length < 3) setupConditionalFormatting();
+    var dashboard = getSheet(SHEETS.DASHBOARD);
+    if (!dashboard.getCharts() || dashboard.getCharts().length < 2) setupDashboard();
+    try {
+      setupTriggers();
+    } catch (error) {
+      triggerMessage = String(error && error.message ? error.message : error);
+      logError('setupTriggers', error);
+    }
+    logInfo('setupSpreadsheet', 'Repair finished. Version ' + ALLO_VERSION);
+    return 'Setup repaired. Sheet layout was left in place.';
   });
   if (triggerMessage) {
     return result + ' Trigger installation still needs authorization: ' + triggerMessage + ' Run setupTriggers() from the editor after approving permissions.';
